@@ -1,0 +1,49 @@
+name: SoraniKeyboard
+options:
+  bundleIdPrefix: com.soranikeyboard
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+
+targets:
+  SoraniKeyboard:
+    type: application
+    platform: iOS
+    sources:
+      - SoraniKeyboardApp
+    info:
+      path: SoraniKeyboardApp/Info.plist
+      properties:
+        CFBundleDisplayName: Sorani Kurdish
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.soranikeyboard.app
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: SoraniKeyboardExtension
+
+  SoraniKeyboardExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - SoraniKeyboardExtension
+    info:
+      path: SoraniKeyboardExtension/Info.plist
+      properties:
+        CFBundleDisplayName: کوردی (سۆرانی)
+        NSExtension:
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: true
+            PrimaryLanguage: ckb
+            RequestsOpenAccess: false
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.soranikeyboard.app.extension
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
