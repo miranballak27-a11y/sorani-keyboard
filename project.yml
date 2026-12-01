@@ -36,7 +36,7 @@ targets:
     info:
       path: SoraniKeyboardExtension/Info.plist
       properties:
-        CFBundleDisplayName: کوردی (سۆرانی)
+        CFBundleDisplayName: Sorani Kurdish
         NSExtension:
           NSExtensionAttributes:
             IsASCIICapable: false
