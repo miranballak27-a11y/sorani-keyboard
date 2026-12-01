@@ -1,4 +1,5 @@
 import UIKit
+import AudioToolbox
 
 final class KeyboardViewController: UIInputViewController {
 
@@ -11,6 +12,8 @@ final class KeyboardViewController: UIInputViewController {
     private var currentPage: KeyboardPage = .letters
     private let stackView = UIStackView()
     private let haptic = UIImpactFeedbackGenerator(style: .light)
+    private var deleteTimer: Timer?
+    private var popupView: UILabel?
 
     private let letterRows: [[String]] = [
         ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"],
@@ -59,6 +62,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func rebuildKeys() {
+        hideKeyPopup()
         stackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let isDark = traitCollection.userInterfaceStyle == .dark
         view.backgroundColor = isDark
@@ -85,7 +89,6 @@ final class KeyboardViewController: UIInputViewController {
             stackView.addArrangedSubview(rowStack)
         }
 
-        // Bottom control row
         let bottomRow = UIStackView()
         bottomRow.axis = .horizontal
         bottomRow.spacing = 6
@@ -126,14 +129,41 @@ final class KeyboardViewController: UIInputViewController {
             button.setTitleColor(.black, for: .normal)
         }
 
-        button.addTarget(self, action: #selector(keyTapped(_:)), for: .touchUpInside)
+        button.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
+        button.addTarget(self, action: #selector(keyTouchUp(_:)), for: [.touchUpInside])
+        button.addTarget(self, action: #selector(keyTouchCancel(_:)), for: [.touchUpOutside, .touchCancel])
         return button
     }
 
-    @objc private func keyTapped(_ sender: UIButton) {
+    @objc private func keyTouchDown(_ sender: UIButton) {
         guard let title = sender.title(for: .normal) else { return }
         haptic.impactOccurred()
+        AudioServicesPlaySystemSound(1104)
 
+        if title == "⌫" {
+            deleteTimer?.invalidate()
+            deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                self?.deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+                    self?.textDocumentProxy.deleteBackward()
+                }
+            }
+        } else if !["⇧", "ABC", "کوردی", "١٢٣", "🌐", "بۆشایی", "⏎"].contains(title) {
+            showKeyPopup(for: sender, text: title)
+        }
+    }
+
+    @objc private func keyTouchCancel(_ sender: UIButton) {
+        deleteTimer?.invalidate()
+        deleteTimer = nil
+        hideKeyPopup()
+    }
+
+    @objc private func keyTouchUp(_ sender: UIButton) {
+        deleteTimer?.invalidate()
+        deleteTimer = nil
+        hideKeyPopup()
+
+        guard let title = sender.title(for: .normal) else { return }
         switch title {
         case "⌫":
             textDocumentProxy.deleteBackward()
@@ -159,5 +189,37 @@ final class KeyboardViewController: UIInputViewController {
                 rebuildKeys()
             }
         }
+    }
+
+    private func showKeyPopup(for button: UIButton, text: String) {
+        hideKeyPopup()
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        let frameInView = button.convert(button.bounds, to: view)
+        let popupW = max(frameInView.width + 14, 44)
+        let popupH: CGFloat = 52
+        let popup = UILabel(frame: CGRect(
+            x: frameInView.midX - popupW / 2,
+            y: frameInView.minY - popupH - 4,
+            width: popupW,
+            height: popupH
+        ))
+        popup.text = text
+        popup.textAlignment = .center
+        popup.font = .systemFont(ofSize: 28, weight: .regular)
+        popup.layer.cornerRadius = 8
+        popup.layer.masksToBounds = false
+        popup.layer.backgroundColor = (isDark ? UIColor(red: 0.34, green: 0.34, blue: 0.36, alpha: 1.0) : UIColor.white).cgColor
+        popup.textColor = isDark ? .white : .black
+        popup.layer.shadowColor = UIColor.black.cgColor
+        popup.layer.shadowOffset = CGSize(width: 0, height: 2)
+        popup.layer.shadowOpacity = 0.28
+        popup.layer.shadowRadius = 4
+        view.addSubview(popup)
+        popupView = popup
+    }
+
+    private func hideKeyPopup() {
+        popupView?.removeFromSuperview()
+        popupView = nil
     }
 }
